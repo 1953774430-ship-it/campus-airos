@@ -1,0 +1,45 @@
+'use client';
+import RunGisSpace from './simulation/RunGisSpace';
+import {StatusTag} from './simulation/Display';
+import './Operations.css';
+import { useState } from 'react';
+import Link from 'next/link';
+import Workspace from './Workspace';
+import SharedFleet from './simulation/SharedFleet';
+import { requesterName } from '@/lib/simulation/shared';
+import { useStore } from '@/lib/store';
+import { useSimulationStore } from '@/lib/simulation/store';
+import { taskOffset } from '@/lib/simulation/tasks';
+import { taskLabels, droneLabels, eventLabels } from '@/lib/simulation/presentation';
+import { runtimeNetwork } from '@/lib/simulation/dynamic';
+import { shortestPath } from '@/lib/simulation/routing';
+import NetworkStatus from './NetworkStatus';
+import { Empty, PageHeading, Stats } from './Common';
+import CampusSpace from './CampusSpace';
+import StrategyEditor from './simulation/StrategyEditor';
+import { TaskSetPicker } from './simulation/TaskBuilder';
+import RunControls from './simulation/RunControls';
+import RunExports from './simulation/RunExports';
+import RunMetrics from './simulation/RunMetrics';
+export default function Simulation() {
+  const planning = useStore(), s = useSimulationStore(), selectedScenario = planning.scenarios.find(x => x.id === planning.selectedId)!;
+  const run = s.currentRun, scenario = run?.input.scenarioSnapshot ?? selectedScenario, busy = run?.status === 'running' || run?.status === 'paused';
+  const taskSet = run?.input.taskSet ?? s.taskSets.find(x => x.id === s.selectedTaskSetId), [focused, setFocused] = useState(''), [mapSelection, setMapSelection] = useState('');
+  const [eventFilter,setEventFilter]=useState('all');
+  const focusedTask = run?.taskStates.find(x => x.id === focused) ?? run?.taskStates.find(x=>['assigned','pickup','transporting','handover'].includes(x.status)) ?? run?.taskStates[0];
+  const taskCode=(id:string)=>{const i=run?.input.taskSet.tasks.findIndex(t=>t.id===id)??-1;return i<0?id.slice(-8):'T-'+String(i+1).padStart(2,'0');};
+  const droneCode=(id:string)=>{const i=scenario.drones.findIndex(d=>d.id===id);return i<0?id.slice(-8):'D-'+String(i+1).padStart(2,'0');};
+  const name = (id: string) => scenario.stations.find(x => x.id === id)?.name ?? `${id}（不存在）`;
+  if (!s.hydrated) return <Empty title="正在读取任务与实验" detail="规划配置独立保留。"/>;
+  return <div className="ops-page simulation-page"><PageHeading index="03 / SIMULATION" title="仿真运行" subtitle="基于保存配置，运行可复现的共享机队策略与动态事件实验。"><span className="tag">当前方案 v{selectedScenario.version} · 模拟假设</span></PageHeading>
+    {planning.dirty && <p className="note simulation-note">规划存在未保存草稿。启动新实验仍使用“{selectedScenario.name}”的已保存版本 v{selectedScenario.version}。</p>}
+    {run && (run.input.scenarioSnapshot.id !== selectedScenario.id || run.input.scenarioSnapshot.version !== selectedScenario.version) && <p className="note simulation-note">全局方案为“{selectedScenario.name}”v{selectedScenario.version}；当前监控固定显示“{scenario.name}”v{scenario.version}的运行快照。规划修改和切换不影响本次运行。</p>}
+    <Workspace className="simulation-workbench" left={<aside className="simulation-left"><RunControls key={JSON.stringify(s.parameters)} scenario={selectedScenario}/><details className="panel"><summary>任务集选择与管理</summary><TaskSetPicker disabled={busy}/></details><details className="panel"><summary>策略与动态事件配置</summary><StrategyEditor scenario={selectedScenario}/></details><Link className="button" href="/tasks">创建任务 / 管理共享任务池</Link></aside>}
+      center={<section className="map-column"><Stats scenario={scenario}/><div className="simulation-map-frame">{scenario.coordinateReference?<RunGisSpace key={scenario.id+'-'+scenario.version} scenario={scenario} run={run} taskId={focusedTask?.id} onTask={setFocused}/>:<CampusSpace scenario={scenario} showAllStages run={run ?? undefined} focusedTaskId={focusedTask?.id} selectedId={mapSelection} onSelect={setMapSelection}/>}</div><p className="note">菱形为日志状态对应的模拟位置；黄色为空机取货，青色为载货路径。位置由航段时间插值，不进行三维动画或真实控制。选择任务查看其计算路径。</p>
+        <section className="panel run-task-table"><div className="panel-title">任务队列 <span>{taskSet?.tasks.length ?? 0} 项</span></div>{taskSet?.tasks.length ? <div className="table-wrap"><table><thead><tr><th>需求方 / 任务 / 起终点</th><th>重量</th><th>提交 / 截止</th><th>状态</th><th>操作</th></tr></thead><tbody>{taskSet.tasks.map((task, i) => { const state = run?.taskStates.find(x => x.id === task.id); const route = shortestPath(run ? runtimeNetwork(run) : scenario, task.fromStationId, task.toStationId); return <tr key={task.id}><td>{requesterName(task)}<small className="table-sub"/>{i + 1}. {name(task.fromStationId)} ↔ {name(task.toStationId)}<small className="table-sub" title={task.id}>{taskCode(task.id)} · {task.id.slice(-8)}</small></td><td>{task.weightKg} kg</td><td>{taskOffset(taskSet, task) / 1000} / {(Date.parse(task.deadlineAt) - Date.parse(taskSet.baseTimeISO)) / 1000} s</td><td><StatusTag status={state?.status??'scheduled'} label={state?taskLabels[state.status]:'待运行'}/><small className="table-sub">{state?.failure || (!route ? run?.dynamicState?.closedCorridorIds.length ? '动态航路不可达，等待恢复' : '无可达配送路径' : state?.droneId || '')}</small></td><td>{run ? <button onClick={() => setFocused(task.id)}>查看路径</button> : <button className="danger" disabled={busy} onClick={() => s.deleteTask(task.id, selectedScenario)}>移除</button>}</td></tr>; })}</tbody></table></div> : <Empty title="尚无配送任务" detail="从左侧创建单任务或生成合成任务集。"/>}</section>
+        
+      </section>} right={<aside className="simulation-right"><section className="panel run-status-panel"><div className="panel-title">运行状态 <span>{run?({ready:'就绪',running:'运行中',paused:'已暂停',ended:'已结束',aborted:'已中止'})[run.status]:'未开始'}</span></div>{[['无人机总数',scenario.drones.length],['空闲无人机',run?.droneStates.filter(d=>d.status==='idle').length??0],['执行中任务',run?.taskStates.filter(t=>['assigned','pickup','transporting','handover'].includes(t.status)).length??0],['等待任务',run?.taskStates.filter(t=>t.status==='queued').length??0],['已完成任务',run?.taskStates.filter(t=>t.status==='completed').length??0],['失败任务',run?.taskStates.filter(t=>t.status==='failed').length??0]].map(([label,value],i)=><div className="runtime-stat" key={label}><i className={'stat-dot tone-'+i}/><span>{label}</span><strong>{value}</strong></div>)}<small className="muted">{run?'按当前快照与时钟统计；尚未到达的任务不计入等待。':'未开始仿真，只有配置机队数。'}</small></section><section className="panel"><div className="panel-title">事件日志 <span>{run?.eventLog.length ?? 0} 条</span></div><select aria-label="事件类型筛选" value={eventFilter} onChange={e=>setEventFilter(e.target.value)}><option value="all">全部事件</option>{Object.entries(eventLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>{run ? <div className="event-log">{run.eventLog.filter(e=>eventFilter==='all'||e.type===eventFilter).map(e => <div key={e.seq} className={e.type==='TASK_COMPLETED'?'event-good':e.type==='TASK_FAILED'?'event-bad':e.type.includes('WAIT')||e.type==='SERVICE_QUEUED'?'event-wait':''}><time>{(e.timeMs / 1000).toFixed(3)} s</time><span title={e.type}>{eventLabels[e.type]}{e.service ? ` · ${droneLabels[e.service]}` : ""}</span><small title={(e.taskId??'')+' '+(e.droneId??'')}>{e.taskId ? taskCode(e.taskId) : ''} {e.droneId ? droneCode(e.droneId) : ''} {e.stationId ? name(e.stationId) : ''} {e.reason || ''} {e.decision && `评分 ${e.decision.score.toFixed(3)}；优先 ${e.decision.priority.toFixed(2)} / 等待 ${e.decision.waiting.toFixed(2)} / 成本 ${e.decision.cost.toFixed(2)} / 紧迫 ${e.decision.urgency.toFixed(2)}；ETA ${(e.decision.etaMs/1000).toFixed(1)}s`} {e.oldRoute && `原路径 ${e.oldRoute.stationIds.join('→')}`} {e.newRoute && `新路径 ${e.newRoute.stationIds.join('→')}`}</small></div>)}</div> : <Empty title="尚无运行日志" detail="事件由引擎实际推进产生。"/>}</section><details className="panel"><summary>共享机队 / 服务对象</summary><SharedFleet scenario={scenario} run={run}/></details><details className="panel"><summary>快照配置与设施占用</summary><section className="panel"><div className="panel-title">保存配置 / 运行快照</div><h2>{scenario.name} · v{scenario.version}</h2><NetworkStatus scenario={scenario}/><h3>设施处理位</h3>{scenario.stations.map(station => { const state = run?.stationStates.find(x => x.id === station.id); return <div className="metric-row" key={station.id}><span>{station.name}</span><span>{state?.occupied ?? 0}/{run?.dynamicState?.capacities[station.id] ?? station.capacity} · 候场 {state?.queue.length ?? 0}</span></div>; })}</section></details>
+      {run && <details className="panel"><summary>运行指标 / 实验导出</summary><RunMetrics run={run}/><RunExports run={run}/></details>}
+      <details className="panel"><summary>历史实验</summary><section className="panel"><div className="panel-title">历史实验 <span>{s.runs.length} 项</span></div>{s.runs.length ? <div className="station-list">{[...s.runs].reverse().map(r => <button key={r.id} disabled={busy} onClick={() => s.viewRun(r.id)}>{r.input.scenarioSnapshot.name} · v{r.input.scenarioSnapshot.version}<small>{r.status === 'aborted' ? '已中止' : '完整运行'} · {r.input.taskSet.tasks.length} 任务 · {s.unsavedRunIds.includes(r.id) ? '未保存' : '已保存'}<br/>{r.id}</small></button>)}</div> : <Empty title="尚无实验" detail="结束或中止后自动尝试本地保存。"/>}</section></details></aside>}/></div>;
+}
+

@@ -1,0 +1,4 @@
+import type { DroneStatus, TaskStatus, EventType } from './types';
+export const taskLabels: Record<TaskStatus, string> = { scheduled: '未到提交时间', queued: '等待分配', assigned: '已分配 / 待装货', pickup: '空机取货', transporting: '载货运输', handover: '末端交付中', completed: '已完成', failed: '失败' };
+export const droneLabels: Record<DroneStatus, string> = { idle: '空闲', empty_flight: '空驶取货', loaded_flight: '载货运输', waiting_service: '候场等待', loading: '装货', unloading: '卸货', transit: '接驳处理', waiting_route: '等待航路恢复' };
+export const eventLabels: Record<EventType, string> = { TASK_RELEASED: '任务提交', TASK_ASSIGNED: '任务分配', TASK_FAILED: '任务失败', LEG_STARTED: '航段出发', LEG_ARRIVED: '航段到达', SERVICE_QUEUED: '进入候场', SERVICE_STARTED: '开始处理', SERVICE_ENDED: '处理结束', DRONE_IDLE: '机队释放', HANDOVER_STARTED: '开始末端交付', TASK_COMPLETED: '任务完成', RUN_ENDED: '实验结束', DYNAMIC_STARTED: '异常事件生效', DYNAMIC_ENDED: '异常事件解除', REPLAN_SUCCEEDED: '重规划成功', REPLAN_WAITING: '重规划不可达 / 等待' };

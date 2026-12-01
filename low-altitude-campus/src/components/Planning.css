@@ -1,0 +1,102 @@
+/* Scoped to planning: map stays mounted beneath independent floating panels. */
+main:has(.planning-immersive) { padding:0; position:relative; }
+main:has(.planning-immersive) > .legacy-entry { position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:10; margin:0; }
+.planning-immersive .floating-workspace { position:relative; height:calc(100dvh - 128px); min-height:650px; overflow:hidden; background:#071525; --floating-left:280px; --floating-right:300px; }
+.planning-immersive .floating-map,.planning-immersive .map-column,.planning-immersive .space { position:absolute; inset:0; margin:0; border:0; border-radius:0; min-height:0; }
+.planning-immersive .campus-svg { display:block; position:absolute; inset:0; width:100%; height:100%; min-height:0; max-height:none; }
+.planning-immersive .floating-side { position:absolute; top:56px; bottom:42px; width:var(--floating-left); overflow:auto; z-index:6; scrollbar-width:thin; scrollbar-color:#365c79 transparent; border:1px solid rgba(110,180,230,.16); border-radius:8px; background:#071525; }
+.planning-immersive .floating-left { left:16px; }
+.planning-immersive .floating-right { right:16px; width:var(--floating-right); }
+.planning-immersive .floating-side[hidden] { display:none; }
+.planning-immersive .floating-side>.panel { padding:12px; background:transparent; border:0; border-radius:0; }
+.planning-immersive .floating-switches { position:absolute; inset:12px 16px auto; display:flex; justify-content:space-between; pointer-events:none; z-index:9; }
+.planning-immersive .floating-switches button { pointer-events:auto; background:#0b2038; font-size:12px; }
+.planning-immersive .toolbox { position:absolute; top:48px; left:calc(var(--floating-left) + 32px); right:calc(var(--floating-right) + 32px); z-index:4; background:#071525; padding:10px 12px; }
+.planning-immersive .tool-notice { margin:5px 0 0; }
+.planning-immersive .tool-notice p { margin:2px 0; font-size:11px; }
+.planning-immersive .range-switch { display:none; }
+.planning-immersive .basemap-controls { position:absolute; left:calc(var(--floating-left) + 32px); bottom:54px; max-width:480px; z-index:5; background:#071525; border:1px solid rgba(110,180,230,.16); border-radius:8px; max-height:45%; overflow:auto; }
+.planning-immersive .map-view-controls { position:absolute; right:calc(var(--floating-right) + 32px); top:190px; z-index:5; flex-direction:column; align-items:stretch; padding:8px; width:112px; background:#071525; border:1px solid rgba(110,180,230,.16); border-radius:8px; }
+.planning-immersive .map-view-controls span { font-size:10px; }
+.planning-immersive .space-top { position:absolute; left:calc(var(--floating-left) + 32px); bottom:30px; z-index:3; background:#071525; font-size:10px; border-radius:4px; padding:3px 8px; gap:12px; }
+.planning-immersive .space-top>span:first-child { display:none; }
+.planning-immersive .space-bottom { position:absolute; bottom:0; inset-inline:0; z-index:3; background:rgba(7,21,37,.94); padding:6px 16px; font-size:11px; }
+.planning-immersive .network-panel { position:absolute; top:190px; left:calc(var(--floating-left) + 32px); width:310px; max-height:40%; overflow:auto; z-index:4; padding:8px 12px; background:#071525; }
+.planning-immersive summary { cursor:pointer; font-size:12px; color:#A8BDD3; }
+.planning-immersive .planning-scenarios h3 { margin:8px 0; }
+.planning-immersive .planning-scenarios .actions { margin:10px 0; gap:6px; }
+.planning-immersive .planning-scenarios button { padding:7px 9px; font-size:12px; }
+.planning-immersive .station-list button { padding:8px; font-size:12px; background:rgba(17,43,71,.55); }
+.planning-immersive .station-list small { margin-top:2px; font-size:11px; }
+.planning-immersive .panel-title { font-size:15px; }
+.planning-immersive .divider { margin:14px 0; }
+.planning-immersive .note { font-size:11px; }
+.planning-immersive .field { margin:10px 0; font-size:12px; }
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))) {
+  .planning-immersive .floating-side,.planning-immersive .toolbox,.planning-immersive .basemap-controls,.planning-immersive .map-view-controls,.planning-immersive .network-panel { background:rgba(7,21,37,.84); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+}
+@media(max-width:1500px) { .planning-immersive .floating-workspace { --floating-left:250px; --floating-right:270px; } }
+@media(max-width:1000px) { .planning-immersive .floating-workspace { --floating-left:210px; --floating-right:230px; min-height:720px; } .planning-immersive .network-panel { top:240px; width:220px; } .planning-immersive .map-view-controls { top:240px; } }
+
+.planning-immersive .toolbox { right:auto; width:min(640px,calc(100% - var(--floating-left) - var(--floating-right) - 64px)); }/* Independent GIS view: none of these coordinates enter the planning store. */
+.planning-immersive .planning-map-mode { display:grid; gap:6px; margin-bottom:14px; }
+.planning-immersive .planning-map-mode .panel-title { margin-bottom:4px; }
+.planning-immersive .planning-png-map,.planning-immersive .planning-gis-map,.planning-immersive .gis-map { position:absolute; inset:0; }
+.planning-immersive [hidden] { display:none; }
+
+.planning-immersive .gis-map { background:#071525; }
+.planning-immersive .gis-svg { width:100%;height:100%;touch-action:none; }
+.planning-immersive .gis-feature { cursor:pointer; }
+.planning-immersive .gis-buildings { fill:#59768e;stroke:#9fb9cd; }
+.planning-immersive .gis-roads { fill:none;stroke:#b1c7d6; }
+.planning-immersive .gis-green_spaces { fill:#234d48;stroke:#39786b; }
+.planning-immersive .gis-water { fill:#124b70;stroke:#2488ac; }
+.planning-immersive .gis-poi { fill:#35d6f5;stroke:#071525;stroke-width:2; }
+.planning-immersive .gis-selected { stroke:#f59e0b;stroke-width:3;fill:#a27933; }
+.planning-immersive .gis-roads.gis-selected { fill:none;stroke-width:5; }
+.planning-immersive .gis-map-tools { position:absolute;right:calc(var(--floating-right) + 32px);top:56px;display:grid;gap:6px;padding:10px;background:rgba(7,21,37,.92);border:1px solid var(--border);border-radius:8px;width:140px; }
+.planning-immersive .gis-map-tools small { font-size:11px;color:var(--muted); }
+.planning-immersive .gis-banner { position:absolute;left:calc(var(--floating-left) + 32px);right:calc(var(--floating-right) + 32px);bottom:58px;padding:8px 12px;background:rgba(7,21,37,.94);border:1px solid var(--border);border-radius:6px;font-size:12px;color:#eac48b; }
+.planning-immersive .gis-legend { position:absolute;bottom:0;inset-inline:0;display:flex;flex-wrap:wrap;gap:16px;padding:8px 16px;background:#0b2038;font-size:11px;color:var(--muted); }
+.planning-immersive .gis-study,.planning-immersive .gis-errors { margin-top:12px; }
+.planning-immersive .gis-inspector pre { white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;max-height:350px;overflow:auto;background:#071525;padding:8px; }
+.planning-immersive .gis-inspector .layer { gap:6px;font-size:12px; }
+.planning-immersive .gis-inspector .layer span { margin-left:auto;font-variant-numeric:tabular-nums; }
+.planning-immersive .gis-extent { font-size:11px;color:var(--muted);overflow-wrap:anywhere; }
+.planning-immersive .gis-loading { position:absolute;top:50%;left:calc(var(--floating-left) + 32px);right:calc(var(--floating-right) + 32px);text-align:center;color:var(--muted);padding:20px; }
+
+/* Fixed editing viewport: decoration and toolbar never follow camera zoom. */
+.planning-immersive .planning-edit-frame { position:absolute; left:calc(var(--floating-left) + 32px);right:calc(var(--floating-right) + 32px);top:56px;bottom:42px;overflow:hidden;border:1px dashed #35D6F5;border-radius:8px;isolation:isolate; }
+.planning-immersive .frame-corner {position:absolute;width:18px;height:18px;border-color:#35D6F5;border-style:solid;z-index:8;pointer-events:none;filter:drop-shadow(0 0 3px #168BFF);}
+.planning-immersive .frame-corner.tl{left:0;top:0;border-width:3px 0 0 3px;}
+.planning-immersive .frame-corner.tr{right:0;top:0;border-width:3px 3px 0 0;}
+.planning-immersive .frame-corner.bl{left:0;bottom:0;border-width:0 0 3px 3px;}
+.planning-immersive .frame-corner.br{right:0;bottom:0;border-width:0 3px 3px 0;}
+.planning-immersive .planning-edit-frame .toolbox {right:auto;width:min(450px,calc(100% - 150px));max-height:60%;overflow:auto;z-index:7;margin:0;box-sizing:border-box;}
+.planning-immersive .toolbar-handle {cursor:move;touch-action:none;color:#A8BDD3;font-size:11px;margin-bottom:6px;user-select:none;}
+.planning-immersive .planning-edit-frame .basemap-controls {left:8px;bottom:64px;max-width:300px;max-height:30%;}
+.planning-immersive .planning-edit-frame .map-view-controls {right:8px;top:12px;}
+.planning-immersive .planning-edit-frame .gis-map-tools {right:8px;top:12px;width:125px;z-index:5;}
+.planning-immersive .planning-edit-frame .gis-banner {left:8px;right:8px;bottom:50px;font-size:11px;pointer-events:none;}
+.planning-immersive .planning-edit-frame .space-top {left:8px;bottom:32px;}
+.planning-immersive .planning-edit-frame .gis-legend {pointer-events:none;gap:8px;}
+.planning-immersive .planning-edit-frame .gis-loading {left:8px;right:8px;}
+.planning-immersive .network-panel {top:auto;bottom:0;left:calc(var(--floating-left) + 32px);max-height:40%;width:310px;}
+.planning-immersive [data-layer="shared-planning"] {touch-action:none;}
+
+
+/* 连续面板宽度与地图视图状态保持独立。 */
+.planning-immersive .floating-side{overflow:visible;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);}
+.planning-immersive .panel-content{height:100%;overflow:auto;scrollbar-width:thin;}
+.planning-immersive .panel-content>.panel{background:transparent;border:0;padding:12px;}
+.planning-immersive .panel-resizer{position:absolute;top:0;bottom:0;width:9px;cursor:col-resize;touch-action:none;z-index:12;border-radius:4px;}
+.planning-immersive .panel-resizer.left{right:-6px;}
+.planning-immersive .panel-resizer.right{left:-6px;}
+.planning-immersive .panel-resizer:hover,.planning-immersive .panel-resizer:focus-visible{background:rgba(0,217,245,.5);outline:1px solid #00D9F5;}
+.planning-immersive .planning-edit-frame{border-color:#00D9F5;box-shadow:0 0 8px rgba(0,217,245,.08);}
+.planning-immersive .frame-corner{border-color:#00D9F5;}
+.planning-immersive .png-result-note{position:absolute;top:12px;left:12px;right:150px;z-index:4;background:rgba(7,21,37,.84);padding:8px 12px;font-size:12px;color:#A8BDD3;border-radius:6px;pointer-events:none;}
+.planning-immersive .ui-preference-error{position:absolute;bottom:0;right:16px;background:#071525;color:#F59E0B;z-index:10;font-size:11px;}
+.planning-immersive .floating-workspace{min-height:550px;}
+@supports not (backdrop-filter:blur(12px)){.planning-immersive .floating-side{background:#071525;}}
+

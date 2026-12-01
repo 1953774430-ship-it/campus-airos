@@ -1,0 +1,4 @@
+import type { PlanningScenario } from '@/lib/types';
+export function PageHeading({ index, title, subtitle, children }: { index: string; title: string; subtitle: string; children?: React.ReactNode }) { return <div className="page-heading"><div><div className="eyebrow">CAMPUS AIROS / {index}</div><h1>{title}</h1><p>{subtitle}</p></div><div className="actions">{children}</div></div>; }
+export function Stats({ scenario }: { scenario: PlanningScenario }) { return <div className="stats">{[['候选设施', scenario.stations.length, '处'], ['规划航路', scenario.corridors.length, '条'], ['配置机队', scenario.drones.length, '架']].map(([label, value, unit]) => <div key={label}><span>{label}</span><strong>{value}<small>{unit}</small></strong></div>)}</div>; }
+export function Empty({ title, detail }: { title: string; detail: string }) { return <div className="empty"><span className="empty-icon">◇</span><h3>{title}</h3><p>{detail}</p></div>; }
